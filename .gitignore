@@ -1,0 +1,5 @@
+.venv/
+tau-bench/
+workspace/
+results/
+my-logs/
