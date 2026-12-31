@@ -133,39 +133,31 @@ python why.py my-logs/
 
 1. **Send everything.** Every raw log goes in one request, with the agent's policy and tool code.
    We add a run ID and PASSED or FAILED to each run.
-2. **Ask about every failure.** The question is at the top of [`why.py`](why.py).
+2. **Ask about every failure.** Not just the top few: Savant has to go through all of them. The question
+   is at the top of [`why.py`](why.py).
 3. **Check the answer with code.** The script looks up every quote in the original logs and flags any
    that aren't there. For the demo, it also shows what the agent should have done, which Savant never sees.
 
-## The question matters more than you'd think
+## Raw or tidied logs
 
-Our first question asked for "at most 8" causes and said "fewer is better". Savant linked **36 of 182**
-failures to a cause. The key change was removing those limits and adding:
+There are two ways to run it:
 
-```
-- Go through every failed run, not just the clearest ones.
-- Under each cause, list every failed run you link to it.
-```
+- **Raw (the default):** `python why.py` sends the logs exactly as they were saved.
+- **Tidied:** `python why.py --tidy` trims them first. Messages are numbered, the JSON is gone, and the
+  system prompt is sent once instead of 460 times. It costs about a third less.
 
-With the same model and the same data, it linked **160**, then **166** when we ran it again.
-**Don't ask for the top problems. Make it account for every failure.**
+Both also work on your own logs. Here's how they did on the demo:
 
-## Results
+| | Raw | Tidied, two runs |
+|---|---|---|
+| Tokens in one request | **2.43M** | 1.46M |
+| Failures linked to a cause, of 182 | **157** | 160 and 166 |
+| Links that pass our rough checks | **76%** | 72% and 77% |
+| Time | **14 min** | 11 and 14 min |
+| Cost at full price | **$0.30** | $0.19 and $0.20 |
 
-| | First question | Better question, run 1 | Run 2 | Raw logs |
-|---|---|---|---|---|
-| Logs sent | Tidied, 1.46M tokens | Tidied, 1.46M | Tidied, 1.46M | **Raw, 2.43M** |
-| Failures linked, of 182 | 36 | 160 | 166 | **157** |
-| Links that pass our rough checks | Not checked | 72% | 77% | **76%** |
-| Time | 4 min | 11 min | 14 min | **14 min** |
-| Cost at full price | $0.17 | $0.19 | $0.20 | **$0.30** |
-
-Run 2 and the raw run each included a cause that amounts to "I can't explain these". Those failures
-aren't counted here. The results page always shows every failure Savant couldn't explain, including any
-it never mentioned.
-
-`python why.py --tidy` sends the tidied version: numbered messages, no JSON, and the system prompt sent
-once instead of 460 times. It costs about a third less and did about as well. It works on your own logs too.
+The rest are failures Savant couldn't explain. The results page always shows them, including any it
+never mentioned.
 
 ## What to know before you trust it
 
